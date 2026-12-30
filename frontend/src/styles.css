@@ -1566,3 +1566,169 @@ html[data-theme='dark'] body {
 .article-body h2 {
   padding-top: 6px;
 }
+
+.badge-gallery {
+  margin-top: 8px;
+}
+.badge-gallery-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+.badge-gallery-head h2 {
+  font-family: var(--display);
+  font-size: 16px;
+  margin: 6px 0 0;
+}
+.badge-count {
+  font-size: 10px;
+  color: var(--muted);
+}
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.badge-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 132px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.badge-card.badge-earned {
+  border-color: color-mix(in srgb, var(--badge-accent) 35%, var(--line));
+  background: linear-gradient(
+    135deg,
+    var(--surface),
+    color-mix(in srgb, var(--badge-accent) 7%, var(--surface))
+  );
+}
+.badge-sage {
+  --badge-accent: #6b8e71;
+  --badge-light: #edf4ed;
+}
+.badge-amber {
+  --badge-accent: #b98643;
+  --badge-light: #f8f1e5;
+}
+.badge-medal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 68px;
+  height: 68px;
+  border: 1px solid color-mix(in srgb, var(--badge-accent) 38%, var(--line));
+  border-radius: 50%;
+  background: var(--badge-light);
+  color: var(--badge-accent);
+  box-shadow:
+    inset 0 0 0 5px color-mix(in srgb, var(--surface) 82%, transparent),
+    0 2px 7px #1820180c;
+}
+.badge-inner {
+  width: 46px;
+  height: 46px;
+  border: 1px dashed color-mix(in srgb, var(--badge-accent) 55%, transparent);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.badge-info {
+  min-width: 0;
+}
+.badge-ribbon {
+  font-size: 8px;
+  letter-spacing: 1px;
+  font-weight: 700;
+  color: var(--badge-accent);
+}
+.badge-info h3 {
+  font-family: var(--display);
+  font-size: 14px;
+  margin: 5px 0;
+}
+.badge-info p {
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0;
+}
+.badge-info small {
+  display: block;
+  margin-top: 7px;
+  color: var(--badge-accent);
+  font-size: 9px;
+  font-weight: 600;
+}
+.badge-sparkle {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  color: var(--badge-accent);
+}
+.badge-card:not(.badge-earned) {
+  --badge-accent: #92958e;
+  --badge-light: var(--soft);
+  opacity: 0.78;
+}
+.badge-empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 7px;
+  padding: 23px;
+}
+.badge-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-bottom: 9px;
+}
+.badge-empty strong {
+  font-size: 12px;
+}
+.badge-empty p {
+  font-size: 10px;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 340px;
+  margin: 5px 0 0;
+}
+.badge-loading {
+  font-size: 10px;
+  color: var(--muted);
+  padding: 16px 0;
+}
+.profile-badges {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 4px;
+}
+@media (max-width: 760px) {
+  .badge-grid {
+    grid-template-columns: 1fr;
+  }
+  .badge-card {
+    min-height: 118px;
+  }
+  .badge-gallery-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

@@ -5,6 +5,7 @@ import api from '../services/api';
 import { useAuthStore } from '../store/useAuthStore';
 import { useThemeStore } from '../store/useThemeStore';
 import SectionHeader from '../components/SectionHeader';
+import BadgeGallery from '../components/BadgeGallery';
 export default function AccountPage({ settings = false }) {
   const { user, setUser } = useAuthStore(),
     { theme, toggle } = useThemeStore();
@@ -176,6 +177,11 @@ export default function AccountPage({ settings = false }) {
           </section>
         </div>
       </div>
+      {!settings && (
+        <section className="profile-badges">
+          <BadgeGallery />
+        </section>
+      )}
     </>
   );
 }

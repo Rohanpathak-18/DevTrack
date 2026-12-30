@@ -9,6 +9,7 @@ import {
   Revision,
 } from '../../models/records.model.js';
 import { send } from '../../utils/asyncHandler.js';
+import { checkDailyBadges } from '../achievements/achievement.service.js';
 const validId = (id) => mongoose.isValidObjectId(id);
 export const listRecords =
   (Model, sort = { updatedAt: -1 }) =>
@@ -31,7 +32,10 @@ export const createRecord = (Model, fields) => async (req, res) => {
   const data = Object.fromEntries(
     fields.filter((k) => req.body[k] !== undefined).map((k) => [k, req.body[k]]),
   );
-  send(res, await Model.create({ ...data, user: req.user.id }), 'Created.', 201);
+  const item = await Model.create({ ...data, user: req.user.id });
+  const unlocked =
+    Model === StudySession ? await checkDailyBadges(req.user.id, item.completedAt) : [];
+  send(res, item, 'Created.', 201, unlocked.length ? { unlockedBadges: unlocked } : undefined);
 };
 export const updateRecord = (Model, fields) => async (req, res) => {
   if (!validId(req.params.id))
@@ -40,7 +44,9 @@ export const updateRecord = (Model, fields) => async (req, res) => {
   if (!item) return res.status(404).json({ success: false, message: 'Record not found.' });
   for (const key of fields) if (req.body[key] !== undefined) item[key] = req.body[key];
   await item.save();
-  send(res, item, 'Updated.');
+  const unlocked =
+    Model === StudyPlan && item.completed ? await checkDailyBadges(req.user.id, item.date) : [];
+  send(res, item, 'Updated.', 200, unlocked.length ? { unlockedBadges: unlocked } : undefined);
 };
 export const deleteRecord = (Model) => async (req, res) => {
   if (!validId(req.params.id))

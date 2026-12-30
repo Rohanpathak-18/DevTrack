@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import authRoutes from './modules/auth/auth.routes.js';
 import recordsRoutes from './modules/records/records.routes.js';
+import achievementsRoutes from './modules/achievements/achievements.routes.js';
 import { requireAuth } from './middleware/auth.middleware.js';
 import { errorHandler, notFound } from './middleware/error.middleware.js';
 const app = express();
@@ -19,6 +20,7 @@ app.use(
 );
 app.get('/api/health', (_req, res) => res.json({ success: true, data: { status: 'ok' } }));
 app.use('/api', requireAuth, recordsRoutes);
+app.use('/api/achievements', requireAuth, achievementsRoutes);
 app.use(notFound);
 app.use(errorHandler);
 export default app;

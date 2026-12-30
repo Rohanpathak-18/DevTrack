@@ -6,6 +6,7 @@ import SectionHeader from '../components/SectionHeader';
 import RecordDialog from '../components/RecordDialog';
 import RecordList from '../components/RecordList';
 import EmptyState from '../components/EmptyState';
+import { notifyBadgeUnlocks } from '../components/BadgeGallery';
 const cfgs = {
   learning: {
     title: 'My learning',
@@ -122,17 +123,20 @@ export default function CollectionPage({ type }) {
   }
   async function toggle(x) {
     try {
+      let response;
       if (type === 'learning')
-        await api.patch(`/progress/${x._id}`, {
+        response = await api.patch(`/progress/${x._id}`, {
           status: x.status === 'completed' ? 'in-progress' : 'completed',
           completedAt: x.status === 'completed' ? null : new Date(),
         });
-      if (type === 'planner') await api.patch(`/plans/${x._id}`, { completed: !x.completed });
+      if (type === 'planner')
+        response = await api.patch(`/plans/${x._id}`, { completed: !x.completed });
       if (type === 'revisions')
-        await api.patch(`/revisions/${x._id}`, {
+        response = await api.patch(`/revisions/${x._id}`, {
           completedAt: x.completedAt ? null : new Date(),
           dueDate: new Date(Date.now() + (x.intervalDays || 7) * 86400000),
         });
+      notifyBadgeUnlocks(response);
       load();
     } catch (e) {
       toast.error(e.message);

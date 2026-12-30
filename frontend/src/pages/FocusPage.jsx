@@ -3,6 +3,7 @@ import { Pause, Play, RotateCcw, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import SectionHeader from '../components/SectionHeader';
+import { notifyBadgeUnlocks } from '../components/BadgeGallery';
 export default function FocusPage() {
   const [minutes, setMinutes] = useState(25),
     [remaining, setRemaining] = useState(1500),
@@ -22,7 +23,10 @@ export default function FocusPage() {
     if (mode === 'focus')
       api
         .post('/sessions', { title, durationMinutes: minutes, type: 'focus' })
-        .then(() => toast.success('Focus session saved.'))
+        .then((response) => {
+          toast.success('Focus session saved.');
+          notifyBadgeUnlocks(response);
+        })
         .catch((e) => toast.error(e.message));
     else toast.success('Break finished.');
     audio.current?.play().catch(() => {});

@@ -9,6 +9,7 @@ import SectionHeader from '../components/SectionHeader';
 import EmptyState from '../components/EmptyState';
 import RecordList from '../components/RecordList';
 import RecordDialog from '../components/RecordDialog';
+import { notifyBadgeUnlocks } from '../components/BadgeGallery';
 export default function DashboardPage() {
   const { user } = useAuthStore();
   const [data, setData] = useState(null);
@@ -34,7 +35,8 @@ export default function DashboardPage() {
     load();
   }
   async function toggle(x) {
-    await api.patch(`/plans/${x._id}`, { completed: !x.completed });
+    const response = await api.patch(`/plans/${x._id}`, { completed: !x.completed });
+    notifyBadgeUnlocks(response);
     load();
   }
   const s = data?.stats || {};
