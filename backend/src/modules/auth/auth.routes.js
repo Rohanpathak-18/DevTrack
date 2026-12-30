@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import { requireAuth } from '../../middleware/auth.middleware.js';
+import { asyncHandler } from '../../utils/asyncHandler.js';
+import { signup, login, logout, me, updateProfile, changePassword } from './auth.controller.js';
+const router = Router();
+router.post('/signup', asyncHandler(signup));
+router.post('/login', asyncHandler(login));
+router.post('/logout', logout);
+router.get('/me', requireAuth, me);
+router.patch('/profile', requireAuth, asyncHandler(updateProfile));
+router.patch('/password', requireAuth, asyncHandler(changePassword));
+export default router;
