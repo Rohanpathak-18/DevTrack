@@ -16,6 +16,11 @@ export default function RecordList({ items = [], onDelete, onEdit, onToggle }) {
               <strong>{x.title}</strong>
               <span>{x.category || x.description || x.date?.slice?.(0, 10) || ''}</span>
             </div>
+            {x.status && (
+              <span className={`record-status record-status-${x.status}`}>
+                {x.status.replace('-', ' ')}
+              </span>
+            )}
             {x.priority && <span className={`priority priority-${x.priority}`}>{x.priority}</span>}
             {x.durationMinutes && (
               <span className="record-meta">

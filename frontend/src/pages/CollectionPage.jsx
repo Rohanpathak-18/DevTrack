@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, ListFilter, ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import {
+  Plus,
+  Search,
+  ListFilter,
+  ArrowUpRight,
+  CheckCircle2,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
+import { addDays, addWeeks, format, isSameDay, startOfWeek } from 'date-fns';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import SectionHeader from '../components/SectionHeader';
@@ -65,6 +75,7 @@ export default function CollectionPage({ type }) {
     [edit, setEdit] = useState(null),
     [search, setSearch] = useState(''),
     [filter, setFilter] = useState('all'),
+    [sort, setSort] = useState('recent'),
     [loading, setLoading] = useState(true);
   async function load() {
     try {
@@ -97,8 +108,17 @@ export default function CollectionPage({ type }) {
                 : type === 'notes'
                   ? String(!!x.favorite) === filter
                   : true),
-        ),
-    [items, search, filter, type],
+        )
+        .sort((a, b) => {
+          if (sort === 'title') return a.title.localeCompare(b.title);
+          if (sort === 'date') {
+            const dateA = new Date(a.date || a.dueDate || a.targetDate || a.updatedAt || 0);
+            const dateB = new Date(b.date || b.dueDate || b.targetDate || b.updatedAt || 0);
+            return dateA - dateB;
+          }
+          return 0;
+        }),
+    [items, search, filter, type, sort],
   );
   async function save(f) {
     const p = {
@@ -189,6 +209,13 @@ export default function CollectionPage({ type }) {
             {type === 'notes' && <option value="true">Favorites</option>}
           </select>
         </label>
+        <label className="filter-select sort-select">
+          <select aria-label="Sort items" value={sort} onChange={(e) => setSort(e.target.value)}>
+            <option value="recent">Recently updated</option>
+            <option value="title">Title A to Z</option>
+            <option value="date">Date, earliest first</option>
+          </select>
+        </label>
         <span className="result-count">{visible.length} items</span>
       </div>
       {loading ? (
@@ -221,6 +248,16 @@ export default function CollectionPage({ type }) {
                 }}
               />
             ))
+          ) : type === 'planner' ? (
+            <PlannerWeek
+              items={visible}
+              onToggle={toggle}
+              onEdit={(x) => {
+                setEdit(x);
+                setOpen(true);
+              }}
+              onDelete={remove}
+            />
           ) : type === 'notes' ? (
             <div className="notes-grid">
               {visible.map((x) => (
@@ -302,6 +339,86 @@ export default function CollectionPage({ type }) {
     </>
   );
 }
+function PlannerWeek({ items, onToggle, onEdit, onDelete }) {
+  const [weekOffset, setWeekOffset] = useState(0);
+  const weekStart = startOfWeek(addWeeks(new Date(), weekOffset), { weekStartsOn: 1 });
+  const days = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
+  const weekItems = items.filter((item) => item.date && days.some((day) => isSameDay(new Date(item.date), day)));
+  const otherItems = items.filter((item) => !item.date || !days.some((day) => isSameDay(new Date(item.date), day)));
+
+  return (
+    <div className="planner-view">
+      <div className="planner-week-heading">
+        <div className="planner-week-label">
+          <CalendarDays size={16} />
+          <strong>
+            {format(days[0], 'MMM d')} to {format(days[6], 'MMM d, yyyy')}
+          </strong>
+        </div>
+        <div className="planner-week-controls">
+          <button className="icon-button" aria-label="Previous week" onClick={() => setWeekOffset((n) => n - 1)}>
+            <ChevronLeft size={17} />
+          </button>
+          <button className="button button-quiet button-small" onClick={() => setWeekOffset(0)}>
+            This week
+          </button>
+          <button className="icon-button" aria-label="Next week" onClick={() => setWeekOffset((n) => n + 1)}>
+            <ChevronRight size={17} />
+          </button>
+        </div>
+      </div>
+      <div className="planner-week-grid">
+        {days.map((day) => {
+          const dayItems = items.filter((item) => item.date && isSameDay(new Date(item.date), day));
+          return (
+            <section className={`planner-day${isSameDay(day, new Date()) ? ' planner-day-today' : ''}`} key={day.toISOString()}>
+              <div className="planner-day-heading">
+                <span>{format(day, 'EEE')}</span>
+                <strong>{format(day, 'd')}</strong>
+              </div>
+              {dayItems.length ? (
+                <div className="planner-day-items">
+                  {dayItems.map((item) => (
+                    <article className={`planner-task${item.completed ? ' planner-task-done' : ''}`} key={item._id}>
+                      <div className="planner-task-time">{item.startTime || 'Study session'}</div>
+                      <strong>{item.title}</strong>
+                      {item.durationMinutes && <span>{item.durationMinutes} min</span>}
+                      <div className="planner-task-actions">
+                        <button className="button button-quiet button-small" onClick={() => onToggle(item)}>
+                          {item.completed ? 'Completed' : 'Mark done'}
+                        </button>
+                        <button className="icon-button" aria-label={`Edit ${item.title}`} onClick={() => onEdit(item)}>
+                          <span className="planner-action-edit">Edit</span>
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <span className="planner-day-empty">No plans</span>
+              )}
+            </section>
+          );
+        })}
+      </div>
+      {otherItems.length > 0 && (
+        <section className="planner-other-dates">
+          <div className="section-title-row">
+            <div>
+              <div className="eyebrow">OTHER DATES</div>
+              <h2>More planned sessions</h2>
+            </div>
+            <span className="result-count">{otherItems.length} items</span>
+          </div>
+          <RecordList items={otherItems} onToggle={onToggle} onEdit={onEdit} onDelete={onDelete} />
+        </section>
+      )}
+      {!weekItems.length && !otherItems.length && (
+        <p className="planner-empty-note">No sessions are planned for this week yet.</p>
+      )}
+    </div>
+  );
+}
 function Roadmap({ item, edit, remove, toggleStep }) {
   const n = item.items?.length || 0,
     d = item.items?.filter((x) => x.completed).length || 0;
@@ -328,15 +445,20 @@ function Roadmap({ item, edit, remove, toggleStep }) {
       <div className="progress-track">
         <span style={{ width: `${n ? (d / n) * 100 : 0}%` }} />
       </div>
-      {item.items?.map((x, i) => (
-        <button
-          className={`roadmap-step ${x.completed ? 'step-complete' : ''}`}
-          key={i}
-          onClick={() => toggleStep(i)}
-        >
-          {x.completed ? '?' : i + 1} ? {x.title}
-        </button>
-      ))}
+      <div className="roadmap-timeline">
+        {item.items?.map((x, i) => (
+          <button
+            className={`roadmap-step ${x.completed ? 'step-complete' : ''}`}
+            key={i}
+            onClick={() => toggleStep(i)}
+          >
+            <span className="roadmap-step-marker">
+              {x.completed ? <CheckCircle2 size={16} /> : i + 1}
+            </span>
+            <span>{x.title}</span>
+          </button>
+        ))}
+      </div>
       <button className="text-link roadmap-add" onClick={edit}>
         Manage steps <ArrowUpRight size={14} />
       </button>

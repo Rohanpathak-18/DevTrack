@@ -4,6 +4,7 @@ import { format, subDays } from 'date-fns';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import SectionHeader from '../components/SectionHeader';
+import ContributionMap from '../components/ContributionMap';
 export default function AnalyticsPage() {
   const [data, setData] = useState({ sessions: [], progress: [] });
   useEffect(() => {
@@ -69,6 +70,7 @@ export default function AnalyticsPage() {
           </div>
         ))}
       </div>
+      <ContributionMap sessions={data.sessions} weeks={52} />
       <div className="analytics-grid">
         <section className="chart-section">
           <div className="section-title-row">

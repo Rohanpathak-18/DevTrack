@@ -17,7 +17,8 @@ export default function LearningHubPage() {
     [selected, setSelected] = useState(null),
     [topic, setTopic] = useState(null),
     [search, setSearch] = useState(''),
-    [busy, setBusy] = useState(true);
+    [busy, setBusy] = useState(true),
+    [readingProgress, setReadingProgress] = useState(0);
   useEffect(() => {
     Promise.all([api.get('/categories'), api.get('/topics')])
       .then(([c, t]) => {
@@ -36,6 +37,25 @@ export default function LearningHubPage() {
       ),
     [topics, selected, search],
   );
+  const articleContent = topic?.article || topic?.description || '';
+  const headings = useMemo(
+    () => articleContent.split('\n').filter((line) => line.startsWith('## ')).map((line) => line.slice(3)),
+    [articleContent],
+  );
+  useEffect(() => {
+    if (!topic) return undefined;
+    const update = () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      setReadingProgress(maxScroll > 0 ? Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100)) : 0);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [topic]);
   async function add(x) {
     try {
       await api.post('/progress', {
@@ -62,6 +82,9 @@ export default function LearningHubPage() {
   if (topic)
     return (
       <>
+        <div className="reading-progress" role="progressbar" aria-label="Article reading progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(readingProgress)}>
+          <span style={{ width: `${readingProgress}%` }} />
+        </div>
         <button className="back-link" onClick={() => setTopic(null)}>
           <ArrowLeft size={15} /> Back to library
         </button>
@@ -82,8 +105,8 @@ export default function LearningHubPage() {
                 {topic.difficulty}
               </span>
             </div>
-            <div className="article-body">
-              <ArticleBody content={topic.article || topic.description || ''} />
+            <div className="article-body" id="article-overview">
+              <ArticleBody content={articleContent} />
             </div>
             <button className="button button-primary" onClick={() => add(topic)}>
               <BookmarkPlus size={16} /> Add to my learning
@@ -91,9 +114,10 @@ export default function LearningHubPage() {
           </article>
           <aside className="article-aside">
             <span className="eyebrow">IN THIS ARTICLE</span>
-            <a href="#">Overview</a>
-            <a href="#">A practical way to learn it</a>
-            <a href="#">Key takeaways</a>
+            <a href="#article-overview">Overview</a>
+            {headings.map((heading) => (
+              <a href={`#${headingId(heading)}`} key={heading}>{heading}</a>
+            ))}
             <div className="aside-note">
               Small, focused sessions make new concepts easier to retain.
             </div>
@@ -206,7 +230,10 @@ function ArticleBody({ content }) {
       codeLines.push(line);
       return;
     }
-    if (line.startsWith('## ')) blocks.push(<h2 key={index}>{line.slice(3)}</h2>);
+    if (line.startsWith('## ')) {
+      const heading = line.slice(3);
+      blocks.push(<h2 id={headingId(heading)} key={index}>{heading}</h2>);
+    }
     else if (line.startsWith('- ')) blocks.push(<li key={index}>{line.slice(2)}</li>);
     else if (line) blocks.push(<p key={index}>{line}</p>);
   });
@@ -217,4 +244,8 @@ function ArticleBody({ content }) {
       </pre>,
     );
   return blocks;
+}
+
+function headingId(heading) {
+  return heading.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }

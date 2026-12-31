@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pause, Play, RotateCcw, Check } from 'lucide-react';
+import { Pause, Play, RotateCcw, Check, Maximize2, Minimize2, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import SectionHeader from '../components/SectionHeader';
@@ -10,7 +10,9 @@ export default function FocusPage() {
     [running, setRunning] = useState(false),
     [mode, setMode] = useState('focus'),
     [title, setTitle] = useState('Focused learning'),
-    [custom, setCustom] = useState('25');
+    [custom, setCustom] = useState('25'),
+    [immersive, setImmersive] = useState(false),
+    [saving, setSaving] = useState(false);
   const audio = useRef(null);
   useEffect(() => {
     if (!running) return;
@@ -40,6 +42,27 @@ export default function FocusPage() {
     setMode(m);
     reset(n);
   }
+  async function saveProgress() {
+    const elapsedMinutes = Math.floor((minutes * 60 - remaining) / 60);
+    if (mode !== 'focus' || elapsedMinutes < 1 || saving) return;
+    setRunning(false);
+    setSaving(true);
+    try {
+      const response = await api.post('/sessions', {
+        title: title.trim() || 'Focused learning',
+        durationMinutes: elapsedMinutes,
+        type: 'focus',
+      });
+      toast.success(`Saved ${elapsedMinutes} study ${elapsedMinutes === 1 ? 'minute' : 'minutes'}.`);
+      notifyBadgeUnlocks(response);
+      reset();
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+  const elapsedMinutes = Math.floor((minutes * 60 - remaining) / 60);
   const progress = 1 - remaining / (minutes * 60),
     display = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
   return (
@@ -48,9 +71,20 @@ export default function FocusPage() {
         eyebrow="MAKE SOME SPACE"
         title="Focus timer"
         description="One thing at a time. Completed focus sessions are saved automatically."
+        action={
+          <button className="button button-outline" onClick={() => setImmersive((value) => !value)}>
+            {immersive ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+            {immersive ? 'Exit distraction-free' : 'Distraction-free'}
+          </button>
+        }
       />
-      <div className="focus-layout">
+      <div className={`focus-layout${immersive ? ' focus-layout-immersive' : ''}`}>
         <section className="focus-panel">
+          {immersive && (
+            <button className="button button-quiet focus-exit" onClick={() => setImmersive(false)}>
+              <Minimize2 size={15} /> Exit distraction-free
+            </button>
+          )}
           <div className="timer-tabs">
             <button
               className={mode === 'focus' ? 'selected' : ''}
@@ -113,7 +147,21 @@ export default function FocusPage() {
               <RotateCcw size={16} />
               Reset
             </button>
+            {mode === 'focus' && (
+              <button
+                className="button button-outline save-session-button"
+                onClick={saveProgress}
+                disabled={elapsedMinutes < 1 || saving || remaining === 0}
+                title={elapsedMinutes < 1 ? 'Study for at least one minute to save a session' : 'Save this study session'}
+              >
+                <Save size={15} />
+                {saving ? 'Saving…' : 'Save session'}
+              </button>
+            )}
           </div>
+          {mode === 'focus' && elapsedMinutes < 1 && (
+            <p className="save-session-hint">Save a session after at least one minute of focus.</p>
+          )}
           <div className="custom-timer">
             <span>Custom focus</span>
             <input
